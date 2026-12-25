@@ -1,0 +1,1456 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <link rel="icon" href="data:," />
+    <title>ゅぃゃょ ライブ検索</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #14121b;
+        --surface: #1f1c2a;
+        --surface2: #28243a;
+        --ink: #eceaf4;
+        --sub: #a49db8;
+        --line: #332e47;
+        --accent: #ffa6be;
+        --accent-ink: #2e141f;
+        --accent-soft: #3d2631;
+        --accent-text: #ffa6be;
+        --mark-bg: #f5c542;
+        --mark-ink: #211c08;
+        --bar-empty: #342a32;
+        --shadow: 0 1px 3px rgba(0, 0, 0, .35);
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", Meiryo, system-ui, sans-serif;
+        font-size: 15px;
+        line-height: 1.6;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, select, input { font: inherit; color: inherit; }
+      button, [role="button"], select, summary, input:not([type="checkbox"]) { min-height: 2.25rem; }
+      a { color: var(--accent-text); }
+
+      /* ---------- header / search ---------- */
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+        padding: 12px 14px 10px;
+      }
+      .topbar-inner { max-width: 860px; margin: 0 auto; }
+      .brand {
+        font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", sans-serif;
+        font-weight: 900;
+        font-size: 19px;
+        letter-spacing: .02em;
+        margin: 0 0 8px;
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .brand small { font-family: inherit; font-weight: 700; font-size: 11.5px; color: var(--sub); letter-spacing: .06em; }
+      .searchbox { position: relative; }
+      .searchbox svg {
+        position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+        width: 19px; height: 19px; color: var(--sub); pointer-events: none;
+      }
+      #q {
+        width: 100%;
+        padding: 11px 44px 11px 42px;
+        border: 1.5px solid var(--line);
+        border-radius: 999px;
+        background: var(--surface);
+        font-size: 16px;
+        outline: none;
+        box-shadow: var(--shadow);
+      }
+      #q:focus { border-color: var(--accent); }
+      #qclear {
+        position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+        width: 36px; height: 36px; border: none; border-radius: 50%;
+        background: transparent; color: var(--sub); font-size: 18px; cursor: pointer;
+        display: none; align-items: center; justify-content: center; line-height: 1;
+      }
+      .filters {
+        display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+        margin-top: 10px;
+      }
+      .filters .flabel { font-size: 12px; color: var(--sub); margin-right: -2px; }
+      .pill { position: relative; display: inline-block; }
+      .pill input { position: absolute; -webkit-appearance: none; appearance: none; background: transparent; border: none; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer; }
+      .pill span {
+        display: inline-flex; align-items: center; min-height: 36px;
+        padding: 5px 14px; border-radius: 999px;
+        border: 1.5px solid var(--line); background: var(--surface);
+        font-size: 13.5px; font-weight: 600; color: var(--sub);
+        transition: background .12s, color .12s, border-color .12s;
+      }
+      .pill input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .pill input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .sortwrap { margin-left: auto; display: none; align-items: center; gap: 6px; font-size: 12.5px; color: var(--sub); }
+      .sortwrap.on { display: inline-flex; }
+      #sortsel {
+        border: 1.5px solid var(--line); background: var(--surface);
+        border-radius: 8px; padding: 4px 8px; font-size: 13.5px; min-height: 36px;
+      }
+      .author-filters {
+        margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line);
+        display: flex; flex-direction: column; gap: 6px;
+      }
+      .author-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+      .author-row .flabel { font-size: 12px; font-weight: 700; color: var(--sub); flex: none; white-space: nowrap; }
+      .seg { display: inline-flex; flex: none; border: 1.5px solid var(--line); border-radius: 999px; background: var(--surface); padding: 2px; gap: 2px; }
+      .seg button {
+        border: none; background: transparent; color: var(--sub); font-weight: 700; font-size: 12px;
+        border-radius: 999px; padding: 2px 9px; min-height: 28px; cursor: pointer; white-space: nowrap;
+      }
+      .seg button.on { background: var(--accent); color: var(--accent-ink); }
+      .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .author-filters input#author-input {
+        flex: 1 1 auto; min-width: 0; width: auto; padding: 7px 10px; border: 1.5px solid var(--line); border-radius: 10px;
+        background: var(--surface); font-size: 14px; outline: none; min-height: 36px;
+        font-family: inherit; line-height: 1.4;
+      }
+      .author-filters input#author-input:focus { border-color: var(--accent); }
+      .author-filters input#author-input::placeholder { color: var(--sub); opacity: .75; font-size: 13px; }
+      .help-btn {
+        flex: none; width: 30px; height: 30px; min-height: 30px; padding: 0;
+        border: 1.5px solid var(--line); border-radius: 50%; background: var(--surface);
+        color: var(--sub); font-weight: 700; font-size: 13px; line-height: 1; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .help-btn:hover, .help-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent-text); }
+      .help-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .author-help {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+        padding: 9px 12px; box-shadow: var(--shadow);
+      }
+      .author-help p { font-size: 12px; color: var(--sub); margin: 0; line-height: 1.6; }
+      .author-help b { color: var(--ink); font-weight: 600; }
+      main { max-width: 860px; margin: 0 auto; padding: 14px 14px 40px; }
+
+      /* ---------- home: stream list ---------- */
+      .statsline { font-size: 13px; color: var(--sub); margin: 2px 2px 12px; }
+      .stream-card {
+        display: block; width: 100%; text-align: left;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 13px 15px; margin-bottom: 10px; cursor: pointer; box-shadow: var(--shadow);
+      }
+      .stream-card:active { background: var(--surface2); }
+      .sc-date { font-size: 12.5px; color: var(--accent-text); font-weight: 700; letter-spacing: .03em; display: block; width: 100%; text-align: left; }
+      .sc-row { display: flex; gap: 12px; align-items: flex-start; margin-top: 6px; }
+      .sc-thumb {
+        flex: none; width: 88px; aspect-ratio: 16 / 9; object-fit: cover;
+        border-radius: 8px; background: var(--surface2); display: block;
+      }
+      .sc-main { flex: 1; min-width: 0; display: block; }
+      .sc-title { font-weight: 700; font-size: 15.5px; line-height: 1.45; margin: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-align: left; }
+      .hot-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; width: 100%; }
+      .hot-chip {
+        font-size: 12px; font-weight: 600; line-height: 1.5; color: var(--accent-text);
+        background: var(--accent-soft); border-radius: 999px; padding: 2px 9px;
+        max-width: 100%; overflow-wrap: anywhere;
+      }
+
+      /* ---------- results ---------- */
+      .summary { font-size: 13.5px; color: var(--sub); margin: 2px 2px 12px; }
+      .summary b { color: var(--ink); }
+      .group {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 13px 15px 9px; margin-bottom: 12px; box-shadow: var(--shadow);
+      }
+      .g-head { display: flex; align-items: flex-start; gap: 10px; }
+      .g-main { flex: 1; min-width: 0; }
+      .g-date { font-size: 12.5px; color: var(--accent-text); font-weight: 700; letter-spacing: .03em; }
+      .g-title {
+        display: block; width: 100%; text-align: left; background: none; border: none; padding: 0;
+        font-weight: 700; font-size: 15.5px; line-height: 1.45; cursor: pointer; color: var(--ink);
+        overflow-wrap: anywhere; min-height: 0;
+      }
+      .g-title:hover { color: var(--accent-text); text-decoration: underline; }
+      .g-counts { font-size: 12px; color: var(--sub); margin-top: 3px; }
+      .g-total {
+        flex: none; background: var(--accent-soft); color: var(--accent-text);
+        font-weight: 800; font-size: 13px; border-radius: 999px; padding: 3px 11px; margin-top: 2px;
+      }
+      .distbar { display: flex; gap: 1.5px; margin: 11px 0 4px; height: 16px; align-items: stretch; }
+      .distbar i { flex: 1; border-radius: 2px; background: var(--bar-empty); display: block; }
+      .distbar-cap { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--sub); margin-bottom: 6px; }
+      .hit {
+        display: flex; gap: 10px; align-items: flex-start;
+        padding: 9px 8px; border-top: 1px solid var(--line);
+        text-decoration: none; color: var(--ink); border-radius: 8px;
+      }
+      .hit:active { background: var(--surface2); }
+      .hit-time {
+        flex: none; font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: 700;
+        color: var(--accent-text); background: var(--accent-soft); border-radius: 6px;
+        padding: 2px 7px; margin-top: 1px; white-space: nowrap;
+      }
+      .hit-kind {
+        flex: none; font-size: 11px; font-weight: 700; color: var(--sub);
+        border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; margin-top: 2px; white-space: nowrap;
+      }
+      .hit-body { flex: 1; min-width: 0; font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+      .hit-author { font-weight: 700; color: var(--accent-text); }
+      .hit-likes { color: var(--sub); font-size: 12px; white-space: nowrap; }
+      mark { background: var(--mark-bg); color: var(--mark-ink); border-radius: 3px; padding: 0 1px; }
+      .morebtn {
+        display: block; width: 100%; margin: 4px 0 5px; padding: 8px;
+        background: none; border: none; border-top: 1px solid var(--line);
+        color: var(--accent-text); font-weight: 700; font-size: 13.5px; cursor: pointer; min-height: 40px;
+      }
+      .empty {
+        text-align: center; color: var(--sub); padding: 44px 16px; font-size: 14.5px;
+      }
+
+      /* ---------- stream view ---------- */
+      .backbtn {
+        display: inline-flex; align-items: center; gap: 4px;
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 999px;
+        padding: 6px 16px 6px 12px; font-weight: 700; font-size: 14px; cursor: pointer; min-height: 38px;
+      }
+      .sv-title { font-size: 19px; font-weight: 800; line-height: 1.45; margin: 13px 0 6px; overflow-wrap: anywhere; }
+      .sv-meta { font-size: 13px; color: var(--sub); display: flex; flex-wrap: wrap; gap: 4px 14px; }
+      .sv-yt {
+        display: inline-flex; align-items: center; gap: 6px; margin-top: 12px;
+        background: var(--accent); color: var(--accent-ink); text-decoration: none;
+        font-weight: 700; font-size: 14px; border-radius: 999px; padding: 8px 18px; min-height: 40px;
+      }
+      /* ---------- density / hotspots ---------- */
+      .density-card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 13px 15px 10px; margin-top: 14px; box-shadow: var(--shadow);
+      }
+      .density-title { font-size: 13px; font-weight: 700; color: var(--sub); margin: 0 0 10px; }
+      .density-markers { position: relative; height: 22px; margin: 0 1px; }
+      .dmark {
+        position: absolute; top: 0; transform: translateX(-50%);
+        width: 21px; height: 21px; min-height: 0; border-radius: 50%;
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 11px; font-weight: 800; line-height: 1;
+        border: none; cursor: pointer; padding: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .dmark:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .density-bars { display: flex; gap: 2px; height: 30px; align-items: stretch; margin-top: 2px; }
+      .dbar {
+        flex: 1 1 0; min-width: 0; min-height: 0; border: none; padding: 0; cursor: pointer;
+        background: var(--accent); border-radius: 3px; display: block;
+      }
+      .dbar.empty { background: var(--accent); }
+      .dbar:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+      .density-cap { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--sub); margin-top: 4px; }
+      .hot-list { margin-top: 8px; }
+      .hot-item {
+        display: flex; gap: 10px; align-items: center; width: 100%; text-align: left;
+        background: none; border: none; border-top: 1px solid var(--line);
+        padding: 9px 4px; cursor: pointer; color: var(--ink); font-size: 14px; min-height: 44px;
+      }
+      .hot-item:active { background: var(--surface2); }
+      .hot-num {
+        flex: none; width: 21px; height: 21px; border-radius: 50%;
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 11px; font-weight: 800; line-height: 1;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .hot-kw { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+      .tabs { display: flex; gap: 8px; margin: 18px 0 6px; flex-wrap: wrap; }
+      .tab {
+        border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px;
+        padding: 6px 15px; font-weight: 700; font-size: 14px; cursor: pointer; min-height: 38px;
+      }
+      .tab.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .tab .n { font-size: 12px; opacity: .75; font-weight: 600; }
+      .lines { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+      .line {
+        display: flex; gap: 10px; align-items: flex-start;
+        padding: 8px 13px; border-top: 1px solid var(--line);
+        text-decoration: none; color: var(--ink); font-size: 14px; line-height: 1.55;
+      }
+      .line:first-child { border-top: none; }
+      .line:active { background: var(--surface2); }
+      .line-time { flex: none; font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: 700; color: var(--accent-text); padding-top: 1px; white-space: nowrap; }
+      .line-author { font-weight: 700; color: var(--accent-text); overflow-wrap: anywhere; }
+      .line-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+      .line-likes { flex: none; color: var(--sub); font-size: 12px; white-space: nowrap; padding-top: 2px; }
+      .nodata { padding: 22px 16px; color: var(--sub); font-size: 13.5px; text-align: center; }
+      .loadmore {
+        display: block; width: 100%; margin-top: 12px; padding: 12px;
+        background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px;
+        font-weight: 700; color: var(--accent-text); cursor: pointer; min-height: 46px; font-size: 14.5px;
+      }
+      /* ---------- clip view ---------- */
+      button.hit, button.line {
+        width: 100%; background: none; border-left: none; border-right: none; border-bottom: none;
+        font: inherit; cursor: pointer; text-align: left;
+      }
+      .hit-clip, .line-clip { flex: none; color: var(--sub); opacity: .65; margin-top: 3px; }
+      .hit-clip svg, .line-clip svg { width: 17px; height: 17px; display: block; }
+      .clip-hint { font-size: 12px; color: var(--sub); margin: 8px 2px 0; }
+      .clip-note { display: block; margin-top: 2px; font-size: 12px; }
+      .clip-title { font-size: 19px; font-weight: 800; margin: 13px 0 4px; }
+      .clip-stream { font-weight: 700; font-size: 14.5px; line-height: 1.45; overflow-wrap: anywhere; }
+      .clip-stream-meta { font-size: 12.5px; color: var(--sub); margin-top: 2px; }
+      .clip-hit {
+        display: flex; gap: 10px; align-items: flex-start; margin-top: 12px;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 11px 13px; box-shadow: var(--shadow); font-size: 14px; line-height: 1.55;
+      }
+      .clip-hit-body {
+        flex: 1; min-width: 0; overflow-wrap: anywhere;
+        display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+      }
+      .player-wrap {
+        aspect-ratio: 16 / 9; background: #000; border-radius: 14px; overflow: hidden;
+        margin: 12px 0; box-shadow: var(--shadow);
+      }
+      .player-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
+      .range-grid { display: grid; gap: 10px; margin: 12px 0; }
+      .range-card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 12px 14px; box-shadow: var(--shadow);
+      }
+      .range-label { font-size: 12.5px; color: var(--sub); font-weight: 700; }
+      .stepper { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+      .step-btn {
+        width: 46px; height: 46px; min-height: 46px; flex: none; border-radius: 50%;
+        border: 1.5px solid var(--line); background: var(--surface2);
+        font-size: 23px; font-weight: 700; cursor: pointer; line-height: 1;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .step-btn:active { background: var(--accent); color: var(--accent-ink); }
+      .step-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+      .step-val { flex: 1; text-align: center; font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+      .range-time { text-align: center; color: var(--accent-text); font-weight: 700; font-size: 13px; margin-top: 5px; font-variant-numeric: tabular-nums; }
+      .clip-len { text-align: center; font-weight: 700; margin: 2px 0 14px; font-variant-numeric: tabular-nums; }
+      .sub-card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 12px 14px; box-shadow: var(--shadow);
+      }
+      .sub-toggle-row {
+        display: flex; align-items: center; justify-content: space-between; gap: 14px;
+        width: 100%; background: none; border: none; padding: 6px 0; margin: 0;
+        font-weight: 700; font-size: 15px; text-align: left; cursor: pointer; min-height: 52px;
+        color: var(--ink); -webkit-tap-highlight-color: transparent;
+      }
+      .sub-toggle-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+      .sub-toggle-label { flex: 1; min-width: 0; line-height: 1.45; }
+      .sub-toggle-sub { color: var(--sub); font-weight: 600; font-size: 13px; }
+      .switch {
+        flex: none; width: 58px; height: 34px; border-radius: 999px;
+        background: #4a4460; border: 1.5px solid var(--line);
+        position: relative; transition: background .18s ease, border-color .18s ease;
+      }
+      .switch-knob {
+        position: absolute; top: 50%; left: 3px; transform: translateY(-50%);
+        width: 26px; height: 26px; border-radius: 50%; background: #eceaf4;
+        box-shadow: 0 1px 3px rgba(0,0,0,.45); transition: left .18s ease, background .18s ease;
+      }
+      .switch.on { background: var(--accent); border-color: var(--accent); }
+      .switch.on .switch-knob { left: 27px; background: #fff; }
+      @media (prefers-reduced-motion: reduce) {
+        .switch, .switch-knob { transition: none; }
+      }
+      .sub-opts { margin-top: 10px; display: flex; flex-direction: column; gap: 12px; }
+      .sub-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .sub-row .flabel { font-size: 12.5px; color: var(--sub); font-weight: 700; min-width: 58px; }
+      .sub-row .seg button { font-size: 13.5px; padding: 5px 18px; min-height: 34px; }
+      #clipSubColor {
+        width: 54px; height: 40px; min-height: 40px; padding: 2px; cursor: pointer;
+        border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface);
+      }
+      .color-hex { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 13px; color: var(--sub); }
+      .sub-preview {
+        position: relative; height: 74px; border-radius: 10px; background: #2a2438; overflow: hidden;
+        display: flex; align-items: flex-end; justify-content: center; padding-bottom: 5px;
+        --subcolor: #ffa6be;
+      }
+      .sub-preview.pos-top { align-items: flex-start; padding-bottom: 0; padding-top: 5px; }
+      .sub-preview svg { width: min(340px, 94%); height: 58px; overflow: visible; display: block; flex: none; }
+      .sub-preview text {
+        font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", sans-serif;
+        font-weight: 900; font-size: 30px; text-anchor: middle; dominant-baseline: central;
+        stroke-linejoin: round; stroke-linecap: round; paint-order: stroke fill;
+      }
+      .sub-preview .sp-outer { fill: #fff; stroke: var(--subcolor); stroke-width: 12px; }
+      .sub-preview .sp-inner { fill: #fff; stroke: #000; stroke-width: 6px; }
+      .clip-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+      .clip-btn-primary {
+        background: var(--accent); color: var(--accent-ink); border: none; border-radius: 14px;
+        padding: 14px; font-weight: 800; font-size: 16px; cursor: pointer; min-height: 56px;
+        box-shadow: var(--shadow);
+      }
+      .clip-btn-primary small { display: block; font-size: 12px; font-weight: 600; opacity: .8; margin-top: 2px; }
+      .clip-btn-secondary {
+        background: var(--surface); color: var(--accent-text); border: 1.5px solid var(--accent);
+        border-radius: 14px; padding: 13px; font-weight: 800; font-size: 15px; cursor: pointer; min-height: 52px;
+      }
+      .clip-output {
+        margin-top: 14px; background: var(--surface); border: 1px solid var(--line);
+        border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow);
+      }
+      .clip-output label { font-weight: 700; font-size: 13.5px; display: block; margin-bottom: 8px; }
+      #clipOutput {
+        width: 100%; border: 1.5px solid var(--line); border-radius: 10px;
+        background: var(--surface2); padding: 10px; font-size: 13px; line-height: 1.6; resize: vertical;
+      }
+      .clip-status { font-size: 13px; color: var(--accent-text); font-weight: 700; margin: 8px 0 0; }
+      .clip-yt { display: inline-block; margin-top: 16px; font-size: 13.5px; font-weight: 700; }
+      @media (min-width: 700px) {
+        .range-grid { grid-template-columns: 1fr 1fr; }
+      }
+      /* ---------- archive loading ---------- */
+      .load-progress {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 16px 15px 13px; margin-bottom: 12px; box-shadow: var(--shadow);
+      }
+      .load-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+      .load-progress-label { font-weight: 700; font-size: 14.5px; }
+      .load-progress-pct { font-weight: 800; font-size: 19px; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+      .load-bar { height: 8px; background: var(--bar-empty); border-radius: 999px; overflow: hidden; margin: 11px 0 8px; }
+      .load-bar-fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width .18s ease; }
+      .load-progress-detail { font-size: 12.5px; color: var(--sub); margin: 0; font-variant-numeric: tabular-nums; }
+      .load-retry {
+        margin-top: 11px; background: var(--accent); color: var(--accent-ink); border: none;
+        border-radius: 999px; padding: 8px 20px; font-weight: 700; font-size: 14px; cursor: pointer; min-height: 40px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .load-bar-fill { transition: none; }
+      }
+      .hidden { display: none !important; }
+      @media (min-width: 700px) {
+        .brand { font-size: 22px; }
+        main { padding-top: 18px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar" id="topbar">
+      <div class="topbar-inner">
+        <h1 class="brand">ゅぃゃょ ライブ検索 <small>LIVE ARCHIVE SEARCH</small></h1>
+        <form class="searchbox" id="searchform" role="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.8-3.8"></path></svg>
+          <input id="q" type="search" placeholder="キーワードで検索（例：ファスナー）" autocomplete="off" enterkeyhint="search" aria-label="キーワード検索" />
+          <button id="qclear" type="button" aria-label="検索をクリア">×</button>
+        </form>
+        <div class="filters">
+          <span class="flabel">検索対象</span>
+          <label class="pill"><input type="checkbox" id="f-cap" checked /><span>字幕</span></label>
+          <label class="pill"><input type="checkbox" id="f-chat" checked /><span>チャット</span></label>
+          <label class="pill"><input type="checkbox" id="f-com" checked /><span>コメント欄</span></label>
+          <label class="sortwrap" id="sortwrap">並び替え
+            <select id="sortsel" aria-label="並び替え">
+              <option value="new">新しい順</option>
+              <option value="hits">ヒットが多い順</option>
+            </select>
+          </label>
+        </div>
+        <div class="author-filters" aria-label="チャット投稿者フィルター">
+          <div class="author-row">
+            <span class="flabel" id="author-label">投稿者</span>
+            <input id="author-input" type="text" placeholder="投稿者名" autocomplete="off" aria-label="チャット投稿者名" />
+            <div class="seg" role="group" aria-labelledby="author-label">
+              <button type="button" id="author-mode-include" class="on" aria-pressed="true">指定</button>
+              <button type="button" id="author-mode-exclude" aria-pressed="false">除外</button>
+            </div>
+            <button type="button" id="author-help-btn" class="help-btn" aria-expanded="false" aria-controls="author-help" aria-label="投稿者フィルターの説明を表示">?</button>
+          </div>
+          <div class="author-help hidden" id="author-help">
+            <p>「<b>指定</b>」にすると入力した投稿者の発言だけ、「<b>除外</b>」にするとその投稿者の発言を除いて検索します。複数指定は<b>カンマ・空白・改行</b>で区切れます。名前の<b>部分一致</b>（大文字・小文字は区別しません）で、<b>チャットのみ</b>に適用されます。字幕・コメント欄には影響しません。キーワードなしで投稿者だけでも検索できます。</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- 配信一覧 -->
+      <section id="homeView">
+        <p class="statsline" id="statsline"></p>
+        <div class="load-progress" id="loadProgress" role="status">
+          <div class="load-progress-head">
+            <span class="load-progress-label" id="loadLabel">アーカイブデータを読み込み中…</span>
+            <span class="load-progress-pct" id="loadPct">0%</span>
+          </div>
+          <div class="load-bar"><div class="load-bar-fill" id="loadBarFill"></div></div>
+          <p class="load-progress-detail" id="loadDetail">接続中…</p>
+          <button class="load-retry hidden" id="loadRetry" type="button">再読み込み</button>
+        </div>
+        <div id="streamList"></div>
+      </section>
+
+      <!-- 検索結果 -->
+      <section id="resultsView" class="hidden">
+        <p class="summary" id="summary"></p>
+        <div id="groups"></div>
+      </section>
+
+      <!-- 配信ページ -->
+      <section id="streamView" class="hidden">
+        <button class="backbtn" id="backbtn" type="button">← 戻る</button>
+        <h2 class="sv-title" id="svTitle"></h2>
+        <div class="sv-meta" id="svMeta"></div>
+        <a class="sv-yt" id="svYt" href="#" target="_blank" rel="noopener">YouTubeで開く</a>
+        <div class="player-wrap">
+          <iframe id="svPlayer" title="配信の埋め込み再生" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+        <div class="density-card hidden" id="svDensity"></div>
+        <div class="tabs" id="svTabs"></div>
+        <p class="clip-hint">字幕・チャットの行をタップすると、クリップ作成画面が開きます</p>
+        <div class="lines" id="svLines" style="margin-top:8px"></div>
+        <button class="loadmore hidden" id="svMore" type="button">続きを表示</button>
+      </section>
+
+      <!-- クリップ作成 -->
+      <section id="clipView" class="hidden">
+        <button class="backbtn" id="clipBackBtn" type="button">← 戻る</button>
+        <h2 class="clip-title">クリップ作成</h2>
+        <div class="clip-stream" id="clipStreamTitle"></div>
+        <div class="clip-stream-meta" id="clipStreamMeta"></div>
+        <div class="clip-hit">
+          <span class="hit-time" id="clipHitTime"></span>
+          <span class="hit-kind" id="clipHitKind"></span>
+          <span class="clip-hit-body"><span class="hit-author" id="clipHitAuthor"></span><span id="clipHitText"></span></span>
+        </div>
+        <div class="player-wrap">
+          <iframe id="clipPlayer" title="クリップのプレビュー再生" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        </div>
+        <div class="range-grid">
+          <div class="range-card">
+            <div class="range-label">開始（選んだ時刻の何秒前から）</div>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-step="before:-5" aria-label="開始を5秒遅らせる">−</button>
+              <span class="step-val" id="clipBeforeVal">20秒前</span>
+              <button type="button" class="step-btn" data-step="before:5" aria-label="開始を5秒早める">＋</button>
+            </div>
+            <div class="range-time" id="clipStartTime"></div>
+          </div>
+          <div class="range-card">
+            <div class="range-label">終了（選んだ時刻の何秒後まで）</div>
+            <div class="stepper">
+              <button type="button" class="step-btn" data-step="after:-5" aria-label="終了を5秒早める">−</button>
+              <span class="step-val" id="clipAfterVal">0秒後</span>
+              <button type="button" class="step-btn" data-step="after:5" aria-label="終了を5秒遅らせる">＋</button>
+            </div>
+            <div class="range-time" id="clipEndTime"></div>
+          </div>
+        </div>
+        <p class="clip-len" id="clipLen"></p>
+        <div class="clip-actions">
+          <button type="button" class="clip-btn-primary" id="clipMuseBtn">切り抜き動画作成<small>自分のAIに送る指示文をコピーします（※Muse推奨）</small></button>
+        <div class="sub-card">
+          <button type="button" class="sub-toggle-row" id="clipSubToggle" role="switch" aria-checked="false">
+            <span class="sub-toggle-label">字幕編集も希望する<span class="sub-toggle-sub">（指示文に追加）</span></span>
+            <span class="switch" id="clipSubSwitch" aria-hidden="true"><span class="switch-knob"></span></span>
+          </button>
+          <div class="sub-opts hidden" id="clipSubOpts">
+            <div class="sub-row">
+              <span class="flabel" id="clipSubPosLabel">字幕位置</span>
+              <div class="seg" role="group" aria-labelledby="clipSubPosLabel">
+                <button type="button" id="clipSubPosTop" aria-pressed="false">上</button>
+                <button type="button" id="clipSubPosBottom" class="on" aria-pressed="true">下</button>
+              </div>
+            </div>
+            <div class="sub-row">
+              <label class="flabel" for="clipSubColor">字幕の縁色</label>
+              <input type="color" id="clipSubColor" value="#ffa6be" aria-label="字幕の縁色" />
+              <span class="color-hex" id="clipSubColorHex">#FFA6BE</span>
+            </div>
+            <div class="sub-preview" id="clipSubPreview" aria-hidden="true"><svg viewBox="0 0 340 58" aria-hidden="true"><text class="sp-outer" x="50%" y="54%">字幕プレビュー</text><text class="sp-inner" x="50%" y="54%">字幕プレビュー</text></svg></div>
+          </div>
+        </div>
+          <button type="button" class="clip-btn-secondary" id="clipUrlBtn">時間指定URLをコピー</button>
+        </div>
+        <div class="clip-output hidden" id="clipOutputWrap">
+          <label for="clipOutput" id="clipOutputLabel"></label>
+          <textarea id="clipOutput" readonly rows="8"></textarea>
+          <p class="clip-status" id="clipStatus" role="status"></p>
+        </div>
+        <a class="clip-yt" id="clipYt" href="#" target="_blank" rel="noopener">YouTubeでこの時刻から開く</a>
+      </section>
+    </main>
+
+    
+    <script>
+      (function () {
+        "use strict";
+        var DB = null;
+        var streams = [];
+        var dataReady = false;
+        var WD = ["日", "月", "火", "水", "木", "金", "土"];
+        var SCISSORS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><line x1="20" y1="4" x2="8.12" y2="15.88"></line><line x1="14.47" y1="14.48" x2="20" y2="20"></line><line x1="8.12" y1="8.12" x2="12" y2="12"></line></svg>';
+        var BUCKETS = 40;
+        var GROUP_SHOW = 20;
+        var PAGE = 400;
+
+        var $ = function (id) { return document.getElementById(id); };
+        var qEl = $("q"), groupsEl = $("groups"), summaryEl = $("summary");
+
+        var state = {
+          terms: [],
+          authorList: [],
+          authorMode: "include",
+          results: null,      // [{stream, hits:[...], counts:{cap,chat,com}}]
+          expanded: {},       // streamId -> true
+          view: "home",       // home | results | stream | clip
+          stream: null,
+          tab: "cap",
+          shown: PAGE
+        };
+
+        function esc(s) {
+          return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+        function fmtTime(sec) {
+          sec = Math.max(0, Math.floor(sec || 0));
+          var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+          function p(n) { return (n < 10 ? "0" : "") + n; }
+          return h + ":" + p(m) + ":" + p(s);
+        }
+        function fmtDur(sec) {
+          if (!sec) return "";
+          var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
+          return h > 0 ? h + "時間" + m + "分" : m + "分";
+        }
+        function fmtDate(d) {
+          if (!d) return "日付不明";
+          var parts = d.split("-");
+          var dt = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+          return +parts[0] + "年" + (+parts[1]) + "月" + (+parts[2]) + "日（" + WD[dt.getDay()] + "）";
+        }
+        function ytUrl(id, t) {
+          return "https://www.youtube.com/watch?v=" + id + (t != null ? "&t=" + Math.floor(t) + "s" : "");
+        }
+        function highlight(text, terms) {
+          text = String(text == null ? "" : text);
+          if (!terms.length) return esc(text);
+          var lower = text.toLowerCase(), ranges = [];
+          terms.forEach(function (term) {
+            var t = term.toLowerCase(); if (!t) return;
+            var i = 0;
+            while (true) { var j = lower.indexOf(t, i); if (j < 0) break; ranges.push([j, j + t.length]); i = j + t.length; }
+          });
+          if (!ranges.length) return esc(text);
+          ranges.sort(function (a, b) { return a[0] - b[0]; });
+          var merged = [];
+          ranges.forEach(function (r) {
+            var last = merged[merged.length - 1];
+            if (last && r[0] <= last[1]) last[1] = Math.max(last[1], r[1]); else merged.push([r[0], r[1]]);
+          });
+          var out = "", pos = 0;
+          merged.forEach(function (r) {
+            out += esc(text.slice(pos, r[0])) + "<mark>" + esc(text.slice(r[0], r[1])) + "</mark>";
+            pos = r[1];
+          });
+          return out + esc(text.slice(pos));
+        }
+        function hitMatch(text, author, terms) {
+          var hay = ((author || "") + " " + (text || "")).toLowerCase();
+          for (var i = 0; i < terms.length; i++) {
+            if (hay.indexOf(terms[i].toLowerCase()) < 0) return false;
+          }
+          return true;
+        }
+        function parseAuthorList(raw) {
+          if (!raw) return [];
+          return String(raw).split(/[,\s、，;；\n\r]+/).map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+        }
+        function getAuthorFilter() {
+          var el = $("author-input");
+          return {
+            list: parseAuthorList(el ? el.value : ""),
+            mode: state.authorMode
+          };
+        }
+        function authorMatchesFilter(author, list) {
+          if (!list || !list.length) return false;
+          var a = String(author || "").toLowerCase();
+          for (var i = 0; i < list.length; i++) {
+            if (list[i] && a.indexOf(list[i]) >= 0) return true;
+          }
+          return false;
+        }
+        function chatPassesAuthorFilter(author, list, mode) {
+          if (!list || !list.length) return true;
+          var matched = authorMatchesFilter(author, list);
+          return mode === "exclude" ? !matched : matched;
+        }
+        function hasAuthorFilter() {
+          return state.authorList.length > 0;
+        }
+        function filteredChatCount(s) {
+          if (!hasAuthorFilter()) return s.chat.length;
+          var n = 0;
+          for (var i = 0; i < s.chat.length; i++) {
+            if (chatPassesAuthorFilter(s.chat[i][1], state.authorList, state.authorMode)) n++;
+          }
+          return n;
+        }
+
+        /* ---------------- home ---------------- */
+        function dateKey(s) { return s.date || "0000-00-00"; }
+        var sortedStreams = [];
+        function computeSortedStreams() {
+          sortedStreams = streams.slice().sort(function (a, b) {
+            return dateKey(b) < dateKey(a) ? -1 : dateKey(b) > dateKey(a) ? 1 : 0;
+          });
+        }
+
+        function renderHome() {
+          var withCap = streams.filter(function (s) { return s.captions.length; }).length;
+          var withChat = streams.filter(function (s) { return s.chat.length; }).length;
+          var totalChat = streams.reduce(function (n, s) { return n + s.chat.length; }, 0);
+          $("statsline").textContent =
+            "全" + streams.length + "配信（字幕あり " + withCap + "件 / チャットあり " + withChat +
+            "件・" + totalChat.toLocaleString("ja-JP") + "件）　キーワードを入れると字幕・チャット・コメント欄を横断検索できます";
+          var html = "";
+          sortedStreams.forEach(function (s) {
+            var chips = "";
+            if (s.hotspots && s.hotspots.length) {
+              chips = '<span class="hot-chips">' + s.hotspots.map(function (h) {
+                return '<span class="hot-chip">' + esc(h.keyword) + "</span>";
+              }).join("") + "</span>";
+            }
+            html += '<button type="button" class="stream-card" data-open="' + esc(s.id) + '">' +
+              '<span class="sc-date">' + esc(fmtDate(s.date)) + (s.duration ? " ・ " + esc(fmtDur(s.duration)) : "") + "</span>" +
+              '<span class="sc-row">' +
+              '<img class="sc-thumb" src="https://i.ytimg.com/vi/' + esc(s.id) + '/mqdefault.jpg" alt="" loading="lazy" />' +
+              '<span class="sc-main"><span class="sc-title">' + esc(s.title) + "</span></span>" +
+              "</span>" +
+              chips +
+              "</button>";
+          });
+          $("streamList").innerHTML = html;
+        }
+
+        /* ---------------- search ---------------- */
+        function doSearch() {
+          var raw = qEl.value.trim();
+          if (!dataReady) {
+            $("qclear").style.display = raw ? "inline-flex" : "none";
+            return;
+          }
+          state.terms = raw ? raw.split(/[\s　]+/).filter(Boolean) : [];
+          var af = getAuthorFilter();
+          state.authorList = af.list;
+          state.authorMode = af.mode;
+          state.expanded = {};
+          $("qclear").style.display = raw ? "inline-flex" : "none";
+          var authorOnly = !state.terms.length && hasAuthorFilter();
+          if (!state.terms.length && !hasAuthorFilter()) {
+            state.results = null;
+            if (state.view === "stream" && state.stream) {
+              renderTabs(); renderStreamLines();
+            } else {
+              showView("home");
+            }
+            $("sortwrap").classList.remove("on");
+            return;
+          }
+          var useCap = authorOnly ? false : $("f-cap").checked, useChat = $("f-chat").checked, useCom = authorOnly ? false : $("f-com").checked;
+          var results = [];
+          streams.forEach(function (s) {
+            var hits = [], counts = { cap: 0, chat: 0, com: 0 };
+            if (useCap) {
+              for (var i = 0; i < s.captions.length; i++) {
+                var c = s.captions[i];
+                if (hitMatch(c[1], null, state.terms)) {
+                  var ctx = (i > 0 ? s.captions[i - 1][1] + " " : "") + c[1] +
+                    (i < s.captions.length - 1 ? " " + s.captions[i + 1][1] : "");
+                  hits.push({ kind: "cap", t: c[0], text: ctx });
+                  counts.cap++;
+                }
+              }
+            }
+            if (useChat) {
+              for (var j = 0; j < s.chat.length; j++) {
+                var m = s.chat[j];
+                if (!chatPassesAuthorFilter(m[1], state.authorList, state.authorMode)) continue;
+                if (hitMatch(m[2], m[1], state.terms)) {
+                  hits.push({ kind: "chat", t: m[0], author: m[1], text: m[2] });
+                  counts.chat++;
+                }
+              }
+            }
+            if (useCom) {
+              for (var k = 0; k < s.comments.length; k++) {
+                var cm = s.comments[k];
+                if (hitMatch(cm[1], cm[0], state.terms)) {
+                  hits.push({ kind: "com", t: null, author: cm[0], text: cm[1], likes: cm[2] });
+                  counts.com++;
+                }
+              }
+            }
+            if (hits.length) {
+              hits.sort(function (a, b) {
+                if (a.t == null && b.t == null) return 0;
+                if (a.t == null) return 1;
+                if (b.t == null) return -1;
+                return a.t - b.t;
+              });
+              results.push({ stream: s, hits: hits, counts: counts });
+            }
+          });
+          state.results = results;
+          $("sortwrap").classList.add("on");
+          renderResults();
+          showView("results");
+        }
+
+        function distBar(s, hits) {
+          var dur = s.duration;
+          if (!dur) {
+            dur = 0;
+            hits.forEach(function (h) { if (h.t != null && h.t > dur) dur = h.t; });
+            if (!dur) return "";
+          }
+          var buckets = new Array(BUCKETS).fill(0), max = 0;
+          hits.forEach(function (h) {
+            if (h.t == null) return;
+            var b = Math.min(BUCKETS - 1, Math.floor(h.t / dur * BUCKETS));
+            buckets[b]++; if (buckets[b] > max) max = buckets[b];
+          });
+          if (!max) return "";
+          var html = '<div class="distbar" aria-hidden="true">';
+          for (var i = 0; i < BUCKETS; i++) {
+            if (buckets[i] === 0) html += "<i></i>";
+            else html += '<i style="background:var(--accent);opacity:' + (0.18 + 0.82 * (buckets[i] / max)).toFixed(2) + '"></i>';
+          }
+          html += '</div><div class="distbar-cap"><span>0:00:00</span><span>' + fmtTime(dur) + "</span></div>";
+          return html;
+        }
+
+        function hitHtml(s, h) {
+          var inner = "";
+          if (h.kind === "com") {
+            inner = '<span class="hit-kind">コメント</span><span class="hit-body">' +
+              '<span class="hit-author">' + esc(h.author) + "</span>　" + highlight(h.text, state.terms) +
+              (h.likes ? ' <span class="hit-likes">いいね ' + h.likes + "</span>" : "") + "</span>";
+            return '<a class="hit" target="_blank" rel="noopener" href="' + ytUrl(s.id, null) + '">' + inner + "</a>";
+          }
+          inner = '<span class="hit-time">' + fmtTime(h.t) + '</span><span class="hit-body">' +
+            (h.kind === "chat" ? '<span class="hit-author">' + esc(h.author) + "</span>　" : "") +
+            highlight(h.text, state.terms) + "</span>" +
+            '<span class="hit-clip" aria-hidden="true">' + SCISSORS + "</span>";
+          return '<button type="button" class="hit" data-clip data-stream="' + esc(s.id) +
+            '" data-t="' + Math.floor(h.t) + '" data-kind="' + h.kind +
+            '" data-author="' + esc(h.author || "") + '" data-text="' + esc(h.text) +
+            '" aria-label="' + fmtTime(h.t) + ' のクリップを作成">' + inner + "</button>";
+        }
+
+        function renderResults() {
+          var results = state.results || [];
+          var sort = $("sortsel").value;
+          var sorted = results.slice().sort(function (a, b) {
+            if (sort === "hits") return b.hits.length - a.hits.length;
+            return dateKey(b.stream) < dateKey(a.stream) ? -1 : dateKey(b.stream) > dateKey(a.stream) ? 1 : 0;
+          });
+          var total = results.reduce(function (n, r) { return n + r.hits.length; }, 0);
+          if (!results.length) {
+            summaryEl.innerHTML = "";
+            var emptyLabel = state.terms.length ? "「" + state.terms.join(" ") + "」" : "指定した投稿者";
+            groupsEl.innerHTML = '<div class="empty">' + esc(emptyLabel) + 'に一致する結果はありませんでした' + (hasAuthorFilter() ? '<br><span style="font-size:13px">投稿者の条件も確認してみてください</span>' : "") + '</div>';
+            return;
+          }
+          var filterNote = "";
+          if (state.authorList.length) filterNote += "　チャット投稿者 " + (state.authorMode === "exclude" ? "除外" : "指定") + "：" + esc(state.authorList.join("、"));
+          if (state.terms.length) {
+            summaryEl.innerHTML = "「<b>" + esc(state.terms.join(" ")) + "</b>」の検索結果： <b>" +
+              total.toLocaleString("ja-JP") + "件</b> / " + results.length + "配信" + (filterNote ? '<span style="display:block;margin-top:2px;font-size:12.5px">' + filterNote + "</span>" : "");
+          } else {
+            summaryEl.innerHTML = "チャット投稿者での絞り込み： <b>" +
+              total.toLocaleString("ja-JP") + "件</b> / " + results.length + "配信" + (filterNote ? '<span style="display:block;margin-top:2px;font-size:12.5px">' + filterNote + "</span>" : "");
+          }
+          summaryEl.innerHTML += '<span class="clip-note">字幕・チャットの行をタップすると、クリップ作成画面が開きます</span>';
+          var html = "";
+          sorted.forEach(function (r) {
+            var s = r.stream;
+            var showAll = state.expanded[s.id];
+            var shown = showAll ? r.hits : r.hits.slice(0, GROUP_SHOW);
+            html += '<article class="group">' +
+              '<div class="g-head"><div class="g-main">' +
+              '<div class="g-date">' + esc(fmtDate(s.date)) + "</div>" +
+              '<button type="button" class="g-title" data-open="' + esc(s.id) + '">' + esc(s.title) + "</button>" +
+              '<div class="g-counts">字幕 ' + r.counts.cap + "件 ・ チャット " + r.counts.chat + "件 ・ コメント " + r.counts.com + "件</div>" +
+              '</div><span class="g-total">' + r.hits.length.toLocaleString("ja-JP") + "件</span></div>" +
+              distBar(s, r.hits);
+            shown.forEach(function (h) { html += hitHtml(s, h); });
+            if (!showAll && r.hits.length > GROUP_SHOW) {
+              html += '<button type="button" class="morebtn" data-more="' + esc(s.id) + '">残り ' +
+                (r.hits.length - GROUP_SHOW).toLocaleString("ja-JP") + "件を表示</button>";
+            }
+            html += "</article>";
+          });
+          groupsEl.innerHTML = html;
+        }
+
+        /* ---------------- stream view ---------------- */
+        function stopSvPlayer() {
+          var f = $("svPlayer");
+          if (f && f.src && f.src.indexOf("about:blank") < 0) f.src = "about:blank";
+        }
+        function seekStream(sec) {
+          var s = state.stream;
+          if (!s) return;
+          sec = Math.max(0, Math.floor(sec || 0));
+          var f = $("svPlayer");
+          f.referrerPolicy = "strict-origin-when-cross-origin";
+          f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+          f.src = "https://www.youtube-nocookie.com/embed/" + s.id +
+            "?start=" + sec + "&autoplay=1&playsinline=1&rel=0";
+          var wrap = f.closest(".player-wrap");
+          if (wrap && wrap.scrollIntoView) wrap.scrollIntoView({ block: "nearest" });
+        }
+        var IS_IOS = (function () {
+          try {
+            var ua = navigator.userAgent || "";
+            if (/iPhone|iPad|iPod/i.test(ua)) return true;
+            if (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) return true;
+          } catch (e) {}
+          return false;
+        })();
+        function handleSeek(sec) {
+          if (IS_IOS) {
+            var s = state.stream;
+            if (!s) return;
+            sec = Math.max(0, Math.floor(sec || 0));
+            window.open(ytUrl(s.id, sec), "_blank", "noopener");
+          } else {
+            seekStream(sec);
+          }
+        }
+        function renderDensity() {
+          var s = state.stream, card = $("svDensity");
+          var dur = s.duration || 0;
+          if (!dur) {
+            s.chat.forEach(function (m) { if (m[0] > dur) dur = m[0]; });
+            s.captions.forEach(function (c) { if (c[0] > dur) dur = c[0]; });
+          }
+          if (!s.chat.length || !dur) { card.classList.add("hidden"); card.innerHTML = ""; return; }
+          var B = 48, buckets = new Array(B).fill(0), max = 0;
+          s.chat.forEach(function (m) {
+            var b = Math.min(B - 1, Math.floor(m[0] / dur * B));
+            buckets[b]++; if (buckets[b] > max) max = buckets[b];
+          });
+          var hotspots = s.hotspots || [];
+          var html = '<p class="density-title">見どころマップ</p>';
+          if (hotspots.length) {
+            html += '<div class="density-markers">';
+            hotspots.forEach(function (h, i) {
+              var left = Math.min(98, Math.max(2, h.start / dur * 100));
+              html += '<button type="button" class="dmark" data-seek="' + Math.floor(h.start) +
+                '" style="left:' + left.toFixed(1) + '%" aria-label="' + esc(h.keyword) + "（" + fmtTime(h.start) + '）から再生">' + (i + 1) + "</button>";
+            });
+            html += "</div>";
+          }
+          html += '<div class="density-bars" role="group" aria-label="見どころマップ">';
+          for (var i = 0; i < B; i++) {
+            var n = buckets[i];
+            var ratio = max ? (n / max) : 0;
+            var op = n === 0 ? 0.07 : (0.14 + 0.86 * ratio).toFixed(2);
+            html += '<button type="button" class="dbar' + (n === 0 ? " empty" : "") +
+              '" data-seek="' + Math.floor(i * dur / B) + '" style="opacity:' + op +
+              '" aria-label="' + fmtTime(i * dur / B) + ' から再生"></button>';
+          }
+          html += '</div><div class="density-cap"><span>0:00:00</span><span>' + fmtTime(dur) + "</span></div>";
+          if (hotspots.length) {
+            html += '<div class="hot-list">';
+            hotspots.forEach(function (h, i) {
+              html += '<button type="button" class="hot-item" data-seek="' + Math.floor(h.start) + '">' +
+                '<span class="hot-num">' + (i + 1) + "</span>" +
+                '<span class="hit-time">' + fmtTime(h.start) + "</span>" +
+                '<span class="hot-kw">' + esc(h.keyword) + "</span></button>";
+            });
+            html += "</div>";
+          }
+          card.innerHTML = html;
+          card.classList.remove("hidden");
+        }
+
+        function showView(v) {
+          state.view = v;
+          if (v !== "clip") stopPlayer();
+          if (v !== "stream") stopSvPlayer();
+          $("topbar").classList.toggle("hidden", v === "clip");
+          $("homeView").classList.toggle("hidden", v !== "home");
+          $("resultsView").classList.toggle("hidden", v !== "results");
+          $("streamView").classList.toggle("hidden", v !== "stream");
+          $("clipView").classList.toggle("hidden", v !== "clip");
+        }
+
+        function openStream(id) {
+          var s = null;
+          streams.forEach(function (x) { if (x.id === id) s = x; });
+          if (!s) return;
+          var af0 = getAuthorFilter();
+          state.authorList = af0.list;
+          state.authorMode = af0.mode;
+          state.stream = s;
+          state.tab = s.captions.length ? "cap" : (s.chat.length ? "chat" : "com");
+          state.shown = PAGE;
+          $("svTitle").textContent = s.title;
+          var meta = [fmtDate(s.date)];
+          if (s.duration) meta.push("長さ " + fmtDur(s.duration));
+          if (s.views != null) meta.push("再生 " + Number(s.views).toLocaleString("ja-JP") + "回");
+          if (s.likes != null) meta.push("高評価 " + Number(s.likes).toLocaleString("ja-JP"));
+          $("svMeta").textContent = meta.join("　・　");
+          $("svYt").href = ytUrl(s.id, null);
+          var svf = $("svPlayer");
+          svf.referrerPolicy = "strict-origin-when-cross-origin";
+          svf.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+          svf.src = "https://www.youtube-nocookie.com/embed/" + s.id + "?playsinline=1&rel=0";
+          renderDensity();
+          renderTabs();
+          renderStreamLines();
+          showView("stream");
+          window.scrollTo(0, 0);
+        }
+
+        function renderTabs() {
+          var s = state.stream;
+          var chatN = filteredChatCount(s);
+          var tabs = [
+            ["cap", "字幕", s.captions.length],
+            ["chat", hasAuthorFilter() ? "チャット（絞込中）" : "チャット", chatN],
+            ["com", "コメント欄", s.comments.length]
+          ];
+          $("svTabs").innerHTML = tabs.map(function (t) {
+            return '<button type="button" class="tab' + (state.tab === t[0] ? " on" : "") +
+              '" data-tab="' + t[0] + '">' + t[1] + ' <span class="n">' +
+              t[2].toLocaleString("ja-JP") + "</span></button>";
+          }).join("");
+        }
+
+        function streamRows() {
+          var s = state.stream, rows = [];
+          if (state.tab === "cap") {
+            s.captions.forEach(function (c) {
+              rows.push('<button type="button" class="line" data-clip data-stream="' + esc(s.id) +
+                '" data-t="' + Math.floor(c[0]) + '" data-kind="cap" data-author="" data-text="' + esc(c[1]) +
+                '" aria-label="' + fmtTime(c[0]) + ' のクリップを作成">' +
+                '<span class="line-time">' + fmtTime(c[0]) + '</span><span class="line-text">' +
+                highlight(c[1], state.terms) + '</span><span class="line-clip" aria-hidden="true">' + SCISSORS + "</span></button>");
+            });
+          } else if (state.tab === "chat") {
+            s.chat.forEach(function (m) {
+              if (!chatPassesAuthorFilter(m[1], state.authorList, state.authorMode)) return;
+              rows.push('<button type="button" class="line" data-clip data-stream="' + esc(s.id) +
+                '" data-t="' + Math.floor(m[0]) + '" data-kind="chat" data-author="' + esc(m[1]) +
+                '" data-text="' + esc(m[2]) + '" aria-label="' + fmtTime(m[0]) + ' のクリップを作成">' +
+                '<span class="line-time">' + fmtTime(m[0]) + '</span><span class="line-text">' +
+                '<span class="line-author">' + esc(m[1]) + "</span>　" + highlight(m[2], state.terms) +
+                '</span><span class="line-clip" aria-hidden="true">' + SCISSORS + "</span></button>");
+            });
+          } else {
+            s.comments.forEach(function (cm) {
+              rows.push('<a class="line" target="_blank" rel="noopener" href="' + ytUrl(s.id, null) + '">' +
+                '<span class="line-text"><span class="line-author">' + esc(cm[0]) + "</span>　" +
+                highlight(cm[1], state.terms) + "</span>" +
+                (cm[2] ? '<span class="line-likes">いいね ' + cm[2] + "</span>" : "") + "</a>");
+            });
+          }
+          return rows;
+        }
+
+        var cachedRows = null, cachedKey = "";
+        function renderStreamLines() {
+          var s = state.stream;
+          var key = s.id + ":" + state.tab + ":" + state.terms.join(" ") + "|author:" + state.authorMode + ":" + state.authorList.join(",");
+          if (key !== cachedKey) { cachedRows = streamRows(); cachedKey = key; }
+          var total = cachedRows.length;
+          if (!total) {
+            var label = state.tab === "cap" ? "字幕" : state.tab === "chat" ? "チャット" : "コメント";
+            if (state.tab === "chat" && hasAuthorFilter() && s.chat.length) {
+              $("svLines").innerHTML = '<div class="nodata">投稿者の条件に一致するチャットはありませんでした</div>';
+            } else {
+              $("svLines").innerHTML = '<div class="nodata">この配信には' + label + "データがありません</div>";
+            }
+            $("svMore").classList.add("hidden");
+            return;
+          }
+          $("svLines").innerHTML = cachedRows.slice(0, state.shown).join("");
+          var more = $("svMore");
+          if (state.shown < total) {
+            more.textContent = "続きを表示（残り " + (total - state.shown).toLocaleString("ja-JP") + "件）";
+            more.classList.remove("hidden");
+          } else more.classList.add("hidden");
+        }
+
+        /* ---------------- clip view ---------------- */
+        var clip = null;              // {stream, t, kind, author, text, before, after}
+        var clipPrefs = { sub: false, pos: "bottom", color: "#ffa6be" };
+        var clipFrom = "results", clipScroll = 0, outputMode = null, playerTimer = null;
+
+        function clipRange() {
+          var start = Math.max(0, Math.floor(clip.t) - clip.before);
+          var end = Math.floor(clip.t) + clip.after;
+          if (clip.stream.duration) end = Math.min(end, Math.floor(clip.stream.duration));
+          if (end <= start) end = start + 1;
+          return { start: start, end: end };
+        }
+        function embedUrl() {
+          var r = clipRange();
+          return "https://www.youtube-nocookie.com/embed/" + clip.stream.id +
+            "?start=" + r.start + "&end=" + r.end + "&autoplay=1&playsinline=1&rel=0";
+        }
+        function refreshPlayer(immediate) {
+          clearTimeout(playerTimer);
+          var set = function () { if (!clip) return; var f = $("clipPlayer"); f.referrerPolicy = "strict-origin-when-cross-origin"; f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin"); f.src = embedUrl(); };
+          if (immediate) set(); else playerTimer = setTimeout(set, 700);
+        }
+        function stopPlayer() {
+          clearTimeout(playerTimer);
+          var f = $("clipPlayer");
+          if (f && f.src && f.src.indexOf("about:blank") < 0) f.src = "about:blank";
+        }
+        function renderClipRange() {
+          var r = clipRange();
+          $("clipBeforeVal").textContent = clip.before + "秒前";
+          $("clipAfterVal").textContent = clip.after + "秒後";
+          $("clipStartTime").textContent = "開始 " + fmtTime(r.start);
+          $("clipEndTime").textContent = "終了 " + fmtTime(r.end);
+          $("clipLen").textContent = "クリップの長さ " + (r.end - r.start) + "秒（" +
+            fmtTime(r.start) + " 〜 " + fmtTime(r.end) + "）";
+          $("clipYt").href = ytUrl(clip.stream.id, r.start);
+          if (outputMode) fillOutput(outputMode);
+        }
+        function syncSubUI() {
+          $("clipSubOpts").classList.toggle("hidden", !clipPrefs.sub);
+          $("clipSubSwitch").classList.toggle("on", clipPrefs.sub);
+          $("clipSubToggle").setAttribute("aria-checked", clipPrefs.sub ? "true" : "false");
+          var top = clipPrefs.pos === "top";
+          $("clipSubPosTop").classList.toggle("on", top);
+          $("clipSubPosBottom").classList.toggle("on", !top);
+          $("clipSubPosTop").setAttribute("aria-pressed", top ? "true" : "false");
+          $("clipSubPosBottom").setAttribute("aria-pressed", top ? "false" : "true");
+          $("clipSubColor").value = clipPrefs.color;
+          $("clipSubColorHex").textContent = clipPrefs.color.toUpperCase();
+          var pv = $("clipSubPreview");
+          pv.style.setProperty("--subcolor", clipPrefs.color);
+          pv.classList.toggle("pos-top", top);
+          if (outputMode) fillOutput(outputMode);
+        }
+        function openClip(streamId, t, kind, author, text) {
+          var s = null;
+          streams.forEach(function (x) { if (x.id === streamId) s = x; });
+          if (!s) return;
+          clipFrom = state.view;
+          clipScroll = window.scrollY;
+          clip = { stream: s, t: t, kind: kind, author: author, text: text, before: 20, after: 0 };
+          outputMode = null;
+          $("clipOutputWrap").classList.add("hidden");
+          $("clipStatus").textContent = "";
+          $("clipBackBtn").textContent = clipFrom === "stream" ? "← 配信ページに戻る" : "← 検索結果に戻る";
+          $("clipStreamTitle").textContent = s.title;
+          $("clipStreamMeta").textContent = fmtDate(s.date) + (s.duration ? " ・ 長さ " + fmtDur(s.duration) : "");
+          $("clipHitTime").textContent = fmtTime(t);
+          $("clipHitKind").textContent = kind === "chat" ? "チャット" : "字幕";
+          $("clipHitAuthor").textContent = author ? author + "　" : "";
+          $("clipHitText").textContent = text;
+          syncSubUI();
+          renderClipRange();
+          showView("clip");
+          window.scrollTo(0, 0);
+          refreshPlayer(true);
+        }
+        function buildInstruction() {
+          var r = clipRange(), s = clip.stream;
+          var lines = [
+            "切り抜き動画を作ってください。",
+            "",
+            "動画: 「" + s.title + "」",
+            "URL: " + ytUrl(s.id, r.start),
+            "切り取り範囲: " + fmtTime(r.start) + " 〜 " + fmtTime(r.end) +
+              "（動画開始から" + r.start + "秒〜" + r.end + "秒、長さ" + (r.end - r.start) + "秒）",
+            "",
+            "全体をダウンロードせず、この範囲だけを部分ダウンロードして、mp4ファイルに切り出してください。" +
+              "開始・終了の時刻は正確に合わせ（再エンコード可）、画質・音質は元のままにしてください。"
+          ];
+          if (clipPrefs.sub) {
+            lines.push(
+              "",
+              "あわせて字幕編集もお願いします。",
+              "- まず範囲内の音声を文字起こしし、結果を字幕ごとの編集欄付きチェック画面で私に提示してください。開始時刻・終了時刻は動画全体での時刻で表示してください。私が確認して、必要ならその場で手直しします。確認が終わるまで焼き込みはしないでください。",
+              "- 文字起こしの際、声が小さい部分や聞き取りにくい部分は、音量を上げたり検出の感度を上げたりして再確認し、できるだけ拾ってください。",
+              "- 確認が済んだら、その内容で字幕を焼き込んでください。",
+              "- フォントは Rounded Mplus 1c の太字で、大きめに表示してください。",
+              "- 文字は白、縁は内側が黒・外側が " + clipPrefs.color.toUpperCase() + " の二重縁にしてください。",
+              "- 字幕の位置は画面" + (clipPrefs.pos === "top" ? "上部" : "下部") + "の中央にしてください。"
+            );
+          }
+          lines.push("", "完成したらmp4ファイルを渡してください。");
+          return lines.join("\n");
+        }
+        function fillOutput(mode) {
+          outputMode = mode;
+          var ta = $("clipOutput");
+          ta.value = mode === "muse" ? buildInstruction() : ytUrl(clip.stream.id, clipRange().start);
+          ta.rows = mode === "muse" ? Math.min(18, ta.value.split("\n").length + 1) : 2;
+          $("clipOutputLabel").textContent = mode === "muse"
+            ? "この指示文を自分のMuseに送ってください"
+            : "クリップ開始時刻からの時間指定URL（Xなどにそのまま貼れます）";
+          $("clipOutputWrap").classList.remove("hidden");
+        }
+        function copyOutput(okMsg) {
+          var ta = $("clipOutput");
+          function done(ok) {
+            $("clipStatus").textContent = ok ? okMsg
+              : "自動でコピーできませんでした。上のテキストを選択してコピーしてください。";
+            if (!ok) { ta.focus(); ta.select(); }
+          }
+          function fallback() {
+            ta.focus(); ta.select();
+            var ok = false;
+            try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+            done(ok);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(ta.value).then(function () { done(true); }, fallback);
+          } else fallback();
+        }
+
+        /* ---------------- events ---------------- */
+        var timer = null;
+        qEl.addEventListener("input", function () {
+          clearTimeout(timer);
+          timer = setTimeout(doSearch, 220);
+        });
+        $("searchform").addEventListener("submit", function (e) { e.preventDefault(); clearTimeout(timer); doSearch(); });
+        $("qclear").addEventListener("click", function () {
+          qEl.value = ""; doSearch(); qEl.focus();
+        });
+        ["f-cap", "f-chat", "f-com"].forEach(function (id) {
+          $(id).addEventListener("change", function () { if (state.terms.length || hasAuthorFilter()) doSearch(); });
+        });
+        var authorTimer = null;
+        function applyAuthorFilter() {
+          var af = getAuthorFilter();
+          state.authorList = af.list;
+          state.authorMode = af.mode;
+          if (state.view === "stream" && state.stream) {
+            state.shown = PAGE;
+            renderTabs(); renderStreamLines();
+          } else {
+            doSearch();
+          }
+        }
+        function onAuthorInput() {
+          clearTimeout(authorTimer);
+          authorTimer = setTimeout(applyAuthorFilter, 220);
+        }
+        (function () {
+          var el = $("author-input");
+          if (el) {
+            el.addEventListener("input", onAuthorInput);
+            el.addEventListener("change", onAuthorInput);
+          }
+          var incBtn = $("author-mode-include"), excBtn = $("author-mode-exclude");
+          function setMode(mode) {
+            if (state.authorMode === mode) return;
+            state.authorMode = mode;
+            incBtn.classList.toggle("on", mode === "include");
+            excBtn.classList.toggle("on", mode === "exclude");
+            incBtn.setAttribute("aria-pressed", mode === "include" ? "true" : "false");
+            excBtn.setAttribute("aria-pressed", mode === "exclude" ? "true" : "false");
+            clearTimeout(authorTimer);
+            applyAuthorFilter();
+          }
+          if (incBtn) incBtn.addEventListener("click", function () { setMode("include"); });
+          if (excBtn) excBtn.addEventListener("click", function () { setMode("exclude"); });
+          var helpBtn = $("author-help-btn"), helpPanel = $("author-help");
+          if (helpBtn && helpPanel) {
+            helpBtn.addEventListener("click", function () {
+              var open = helpPanel.classList.toggle("hidden") === false;
+              helpBtn.setAttribute("aria-expanded", open ? "true" : "false");
+            });
+          }
+        })();
+        $("sortsel").addEventListener("change", function () { if (state.results) renderResults(); });
+        document.addEventListener("click", function (e) {
+          var seekEl = e.target.closest("[data-seek]");
+          if (seekEl) { handleSeek(+seekEl.getAttribute("data-seek")); return; }
+          var clipEl = e.target.closest("[data-clip]");
+          if (clipEl) {
+            openClip(clipEl.getAttribute("data-stream"), +clipEl.getAttribute("data-t"),
+              clipEl.getAttribute("data-kind"), clipEl.getAttribute("data-author") || "",
+              clipEl.getAttribute("data-text") || "");
+            return;
+          }
+          var open = e.target.closest("[data-open]");
+          if (open) { openStream(open.getAttribute("data-open")); return; }
+          var more = e.target.closest("[data-more]");
+          if (more) { state.expanded[more.getAttribute("data-more")] = true; renderResults(); return; }
+          var tab = e.target.closest("[data-tab]");
+          if (tab && state.stream) {
+            state.tab = tab.getAttribute("data-tab");
+            state.shown = PAGE;
+            renderTabs(); renderStreamLines();
+          }
+        });
+        $("svMore").addEventListener("click", function () {
+          state.shown += PAGE;
+          renderStreamLines();
+        });
+        $("backbtn").addEventListener("click", function () {
+          if (state.terms.length || hasAuthorFilter()) { doSearch(); }
+          else showView(state.results ? "results" : "home");
+        });
+
+        /* clip controls */
+        document.querySelectorAll("[data-step]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            if (!clip) return;
+            var parts = btn.getAttribute("data-step").split(":");
+            var which = parts[0], delta = +parts[1];
+            var other = which === "before" ? clip.after : clip.before;
+            var v = Math.max(0, Math.min(300, clip[which] + delta));
+            if (v + other < 5) v = 5 - other;
+            clip[which] = v;
+            $("clipStatus").textContent = "";
+            renderClipRange();
+            refreshPlayer(false);
+          });
+        });
+        $("clipSubToggle").addEventListener("click", function () {
+          clipPrefs.sub = !clipPrefs.sub;
+          $("clipStatus").textContent = "";
+          syncSubUI();
+        });
+        $("clipSubPosTop").addEventListener("click", function () {
+          clipPrefs.pos = "top"; $("clipStatus").textContent = ""; syncSubUI();
+        });
+        $("clipSubPosBottom").addEventListener("click", function () {
+          clipPrefs.pos = "bottom"; $("clipStatus").textContent = ""; syncSubUI();
+        });
+        $("clipSubColor").addEventListener("input", function () {
+          clipPrefs.color = this.value;
+          $("clipStatus").textContent = "";
+          syncSubUI();
+        });
+        $("clipMuseBtn").addEventListener("click", function () {
+          if (!clip) return;
+          fillOutput("muse");
+          copyOutput("指示文をコピーしました。自分のMuseに貼って送ってください。");
+        });
+        $("clipUrlBtn").addEventListener("click", function () {
+          if (!clip) return;
+          fillOutput("url");
+          copyOutput("URLをコピーしました。");
+        });
+        $("clipBackBtn").addEventListener("click", function () {
+          showView(clipFrom === "stream" ? "stream" : (state.results ? "results" : "home"));
+          window.scrollTo(0, clipScroll);
+        });
+
+        /* ---------------- archive loading ---------------- */
+        var DATA_PARTS = ["assets/data-1.json", "assets/data-2.json", "assets/data-3.json", "assets/data-4.json", "assets/data-5.json", "assets/data-6.json"];
+function fetchParts() {
+  var stream = new ReadableStream({
+    start: function (controller) {
+      var chain = Promise.resolve();
+      DATA_PARTS.forEach(function (u) {
+        chain = chain.then(function () { return fetch(u); })
+          .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); })
+          .then(function (buf) { controller.enqueue(new Uint8Array(buf)); });
+      });
+      return chain.then(function () { controller.close(); }, function (e) { controller.error(e); });
+    }
+  });
+  return Promise.resolve(new Response(stream));
+};
+        var DATA_BYTES = 16627918;
+        function fmtBytes(n) {
+          if (n < 1024) return n + " B";
+          if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
+          return (n / (1024 * 1024)).toFixed(2) + " MB";
+        }
+        var lastLoadPct = -1;
+        function setLoadProgress(received, total) {
+          var pct = total > 0 ? Math.min(100, Math.floor(received / total * 100)) : 0;
+          if (pct === lastLoadPct) return;
+          lastLoadPct = pct;
+          $("loadPct").textContent = pct + "%";
+          $("loadBarFill").style.width = pct + "%";
+          $("loadDetail").textContent = fmtBytes(received) + " / " + fmtBytes(total) + " を受信";
+        }
+        function finishLoad(text) {
+          var parsed;
+          try { parsed = JSON.parse(text); } catch (e) { failLoad("データの解析に失敗しました。"); return; }
+          if (!parsed || !parsed.streams) { failLoad("データの形式が正しくありませんでした。"); return; }
+          DB = parsed;
+          streams = parsed.streams.slice();
+          computeSortedStreams();
+          dataReady = true;
+          $("loadProgress").classList.add("hidden");
+          renderHome();
+          var af = getAuthorFilter();
+          if (qEl.value.trim() || af.list.length) doSearch();
+        }
+        function failLoad(msg) {
+          $("loadLabel").textContent = "読み込みに失敗しました";
+          $("loadPct").textContent = "";
+          $("loadDetail").textContent = msg + "通信環境を確認して、もう一度お試しください。";
+          $("loadRetry").classList.remove("hidden");
+        }
+        function loadArchive() {
+          lastLoadPct = -1;
+          $("loadRetry").classList.add("hidden");
+          $("loadLabel").textContent = "アーカイブデータを読み込み中…";
+          $("loadProgress").classList.remove("hidden");
+          setLoadProgress(0, DATA_BYTES);
+          $("loadDetail").textContent = "接続中…";
+          fetchParts().then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            if (!res.body || !res.body.getReader || typeof TextDecoder === "undefined") {
+              return res.text().then(function (text) {
+                setLoadProgress(DATA_BYTES, DATA_BYTES);
+                $("loadDetail").textContent = "受信完了。データを展開中…";
+                setTimeout(function () { finishLoad(text); }, 30);
+              });
+            }
+            var reader = res.body.getReader();
+            var chunks = [], received = 0;
+            function pump() {
+              return reader.read().then(function (r) {
+                if (r.done) {
+                  setLoadProgress(received, DATA_BYTES);
+                  $("loadDetail").textContent = "受信完了。データを展開中…";
+                  var buf = new Uint8Array(received), off = 0;
+                  chunks.forEach(function (c) { buf.set(c, off); off += c.length; });
+                  var text = new TextDecoder("utf-8").decode(buf);
+                  setTimeout(function () { finishLoad(text); }, 30);
+                  return;
+                }
+                chunks.push(r.value);
+                received += r.value.length;
+                setLoadProgress(received, DATA_BYTES);
+                return pump();
+              });
+            }
+            return pump();
+          }).catch(function () { failLoad("データを読み込めませんでした。"); });
+        }
+        $("loadRetry").addEventListener("click", loadArchive);
+        loadArchive();
+      })();
+    </script>
+  </body>
+</html>
