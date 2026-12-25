@@ -1361,22 +1361,34 @@
         });
 
         /* ---------------- archive loading ---------------- */
-        var DATA_PARTS = ["assets/data-1.json", "assets/data-2.json", "assets/data-3.json", "assets/data-4.json", "assets/data-5.json", "assets/data-6.json"];
+        var DATA_PARTS = ["assets/data-1.json", "assets/data-2.json", "assets/data-3.json", "assets/data-4.json", "assets/data-5.json", "assets/data-6.json", "assets/data-7.json"];
 function fetchParts() {
-  var stream = new ReadableStream({
-    start: function (controller) {
-      var chain = Promise.resolve();
-      DATA_PARTS.forEach(function (u) {
-        chain = chain.then(function () { return fetch(u); })
-          .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); })
-          .then(function (buf) { controller.enqueue(new Uint8Array(buf)); });
+  var merged = { channel: "", channel_id: "", streams: [] };
+  var chain = Promise.resolve();
+  DATA_PARTS.forEach(function (u) {
+    chain = chain.then(function () { return fetch(u); })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) {
+        if (j.channel) merged.channel = j.channel;
+        if (j.channel_id) merged.channel_id = j.channel_id;
+        if (j.streams) for (var i = 0; i < j.streams.length; i++) merged.streams.push(j.streams[i]);
       });
-      return chain.then(function () { controller.close(); }, function (e) { controller.error(e); });
-    }
   });
-  return Promise.resolve(new Response(stream));
+  return chain.then(function () {
+    var bytes = new TextEncoder().encode(JSON.stringify(merged));
+    var stream = new ReadableStream({
+      start: function (controller) {
+        var step = 262144;
+        for (var off = 0; off < bytes.length; off += step) {
+          controller.enqueue(bytes.subarray(off, Math.min(bytes.length, off + step)));
+        }
+        controller.close();
+      }
+    });
+    return new Response(stream);
+  });
 };
-        var DATA_BYTES = 16930490;
+        var DATA_BYTES = 16930568;
         function fmtBytes(n) {
           if (n < 1024) return n + " B";
           if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
