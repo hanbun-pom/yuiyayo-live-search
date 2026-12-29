@@ -76,9 +76,7 @@ function render() {
     const li = document.createElement("li");
     const t = document.createElement("span"); t.className = "time"; t.textContent = v.time;
     const n = document.createElement("span"); n.className = "name"; n.textContent = v.name;
-    const d = document.createElement("button"); d.className = "del"; d.textContent = "消す";
-    d.onclick = () => { votes.splice(i, 1); save(); render(); };
-    li.append(t, n, d);
+    li.append(t, n);
     $("list").appendChild(li);
   });
   $("empty").style.display = votes.length ? "none" : "block";
