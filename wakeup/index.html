@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>コタケリョウさんは何時に起きる？ 起床時間予想</title>
+<style>
+  :root { --pink:#FFA6BE; --bg:#17141a; --card:#221d29; --line:#3a3345; --text:#f5eef4; --muted:#b8a9bd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif; background:var(--bg); color:var(--text); }
+  .wrap { max-width:560px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; line-height:1.5; margin:8px 0 4px; }
+  h1 .accent { color:var(--pink); }
+  .sub { color:var(--muted); font-size:14px; margin:0 0 20px; }
+  form { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; display:grid; gap:12px; }
+  label { font-size:13px; color:var(--muted); display:grid; gap:6px; }
+  input { font-size:18px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:#17141a; color:var(--text); width:100%; }
+  input:focus { outline:2px solid var(--pink); outline-offset:1px; }
+  button { font-size:17px; font-weight:700; padding:12px; border:none; border-radius:12px; background:var(--pink); color:#33101d; cursor:pointer; }
+  button:active { transform:scale(.98); }
+  .stats { display:flex; gap:10px; margin:20px 0 12px; }
+  .stat { flex:1; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px; text-align:center; }
+  .stat .v { font-size:20px; font-weight:700; }
+  .stat .k { font-size:12px; color:var(--muted); }
+  ul { list-style:none; margin:0; padding:0; display:grid; gap:8px; }
+  li { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; display:flex; align-items:center; gap:10px; }
+  li .time { font-size:20px; font-weight:700; color:var(--pink); min-width:64px; }
+  li .name { flex:1; word-break:break-all; }
+  li .del { background:none; border:1px solid var(--line); color:var(--muted); font-size:13px; padding:4px 10px; border-radius:8px; font-weight:400; }
+  .empty { color:var(--muted); text-align:center; padding:24px 0; }
+  .copy { margin-top:16px; width:100%; background:none; border:1px solid var(--pink); color:var(--pink); }
+  .note { color:var(--muted); font-size:12px; margin-top:14px; line-height:1.7; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>コタケリョウさんは<span class="accent">何時に起きる？</span></h1>
+  <p class="sub">ゅぃゃょのお話会に寝坊中……みんなで起きる時間を予想しよう</p>
+
+  <form id="form">
+    <label>名前
+      <input id="name" type="text" placeholder="あなたの名前" maxlength="30" required>
+    </label>
+    <label>起きる時間（予想）
+      <input id="time" type="time" required>
+    </label>
+    <button type="submit">予想する</button>
+  </form>
+
+  <div class="stats">
+    <div class="stat"><div class="v" id="count">0</div><div class="k">予想の数</div></div>
+    <div class="stat"><div class="v" id="avg">--:--</div><div class="k">平均</div></div>
+    <div class="stat"><div class="v" id="med">--:--</div><div class="k">中央値</div></div>
+  </div>
+
+  <ul id="list"></ul>
+  <p class="empty" id="empty">まだ予想がないよ。最初の一票をどうぞ</p>
+
+  <button class="copy" id="copy">予想一覧をコピー</button>
+  <p class="note">※ 予想はこの端末の中に保存されます。みんなの予想を集めるときは「予想一覧をコピー」で貼り合わせてね。</p>
+</div>
+
+<script>
+const KEY = "kotake-wakeup-votes-v1";
+let votes = [];
+try { votes = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { votes = []; }
+
+const $ = id => document.getElementById(id);
+const fmt = m => String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0");
+const toMin = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
+
+function render() {
+  votes.sort((a, b) => toMin(a.time) - toMin(b.time));
+  $("list").innerHTML = "";
+  votes.forEach((v, i) => {
+    const li = document.createElement("li");
+    const t = document.createElement("span"); t.className = "time"; t.textContent = v.time;
+    const n = document.createElement("span"); n.className = "name"; n.textContent = v.name;
+    const d = document.createElement("button"); d.className = "del"; d.textContent = "消す";
+    d.onclick = () => { votes.splice(i, 1); save(); render(); };
+    li.append(t, n, d);
+    $("list").appendChild(li);
+  });
+  $("empty").style.display = votes.length ? "none" : "block";
+  $("count").textContent = votes.length;
+  if (votes.length) {
+    const mins = votes.map(v => toMin(v.time)).sort((a, b) => a - b);
+    $("avg").textContent = fmt(Math.round(mins.reduce((a, b) => a + b, 0) / mins.length));
+    $("med").textContent = fmt(mins[Math.floor(mins.length / 2)]);
+  } else {
+    $("avg").textContent = "--:--";
+    $("med").textContent = "--:--";
+  }
+}
+function save() { localStorage.setItem(KEY, JSON.stringify(votes)); }
+
+$("form").addEventListener("submit", e => {
+  e.preventDefault();
+  const name = $("name").value.trim();
+  const time = $("time").value;
+  if (!name || !time) return;
+  votes.push({ name, time });
+  save(); render();
+  $("name").value = "";
+});
+
+$("copy").addEventListener("click", async () => {
+  const lines = votes.map(v => v.time + " " + v.name).join("\n");
+  const text = "コタケリョウさん起床時間予想\n" + (lines || "（まだ予想なし）");
+  try { await navigator.clipboard.writeText(text); $("copy").textContent = "コピーしたよ"; }
+  catch (e) { $("copy").textContent = "コピーできなかった"; }
+  setTimeout(() => $("copy").textContent = "予想一覧をコピー", 2000);
+});
+
+render();
+</script>
+</body>
+</html>
